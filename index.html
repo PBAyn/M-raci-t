@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Müraciət</title>
+<style>
+  :root { --navy:#0B2545; --gold:#C9A352; --bg:#F4F6F9; --err:#C0392B; --line:#D5DBE3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#1d2733; }
+  header { background:var(--navy); color:#fff; padding:22px 20px 18px; text-align:center; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:6px 0 0; font-size:14px; color:#cfd8e3; word-break:break-all; }
+  main { max-width:460px; margin:0 auto; padding:18px 16px 40px; }
+  .steps { display:flex; gap:6px; margin-bottom:16px; }
+  .steps div { flex:1; height:5px; border-radius:3px; background:var(--line); }
+  .steps div.on { background:var(--gold); }
+  .card { background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  h2 { margin:0 0 4px; font-size:18px; color:var(--navy); }
+  .hint { margin:0 0 16px; font-size:14px; color:#5b6776; }
+  label { display:block; font-size:14px; font-weight:600; margin:14px 0 6px; }
+  input { width:100%; padding:14px; font-size:17px; border:1.5px solid var(--line); border-radius:10px; background:#fff; }
+  input:focus { outline:none; border-color:var(--navy); }
+  input.bad { border-color:var(--err); }
+  .err { color:var(--err); font-size:13px; margin-top:5px; min-height:16px; }
+  .phone { display:flex; align-items:stretch; }
+  .phone span { display:flex; align-items:center; padding:0 12px; font-size:17px; background:#EEF1F5;
+                border:1.5px solid var(--line); border-right:0; border-radius:10px 0 0 10px; }
+  .phone input { border-radius:0 10px 10px 0; }
+  .btn { display:block; width:100%; padding:15px; margin-top:12px; font-size:17px; font-weight:600; border:0;
+         border-radius:12px; background:var(--navy); color:#fff; text-align:center; text-decoration:none; cursor:pointer; }
+  .btn.gold { background:var(--gold); color:var(--navy); }
+  .btn.light { background:#EEF1F5; color:var(--navy); font-weight:500; }
+  .summary { background:#F7F9FB; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:6px; }
+  .summary div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; font-size:15px; }
+  .summary div span:first-child { color:#5b6776; }
+  .summary div span:last-child { font-weight:600; text-align:right; }
+  .note { font-size:13px; color:#5b6776; background:#FFF8E8; border-radius:10px; padding:10px 12px; margin-top:14px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Müraciət</h1>
+  <p id="toAddr"></p>
+</header>
+
+<main>
+  <div class="steps"><div id="st1" class="on"></div><div id="st2"></div></div>
+
+  <!-- 1-ci addım: şəxsi məlumatlar -->
+  <section id="step1" class="card">
+    <h2>Məlumatlarınızı daxil edin</h2>
+    <p class="hint">Bütün xanalar mütləqdir.</p>
+
+    <label for="ad">Ad</label>
+    <input id="ad" autocomplete="given-name" autocapitalize="words">
+    <div class="err" id="ad_err"></div>
+
+    <label for="soyad">Soyad</label>
+    <input id="soyad" autocomplete="family-name" autocapitalize="words">
+    <div class="err" id="soyad_err"></div>
+
+    <label for="ata">Ata adı</label>
+    <input id="ata" autocapitalize="words">
+    <div class="err" id="ata_err"></div>
+
+    <label for="tel">Əlaqə nömrəsi</label>
+    <div class="phone"><span>+994</span>
+      <input id="tel" type="tel" inputmode="numeric" placeholder="50 123 45 67" autocomplete="tel-national" maxlength="12">
+    </div>
+    <div class="err" id="tel_err"></div>
+
+    <button class="btn" id="confirm">Təsdiq et</button>
+  </section>
+
+  <!-- 2-ci addım: mail tətbiqinin seçimi -->
+  <section id="step2" class="card hidden">
+    <h2>Mail tətbiqini seçin</h2>
+    <p class="hint">Məlumatlarınız məktuba avtomatik əlavə olunacaq. Siz yalnız müraciətin mətnini yazıb göndərəcəksiniz.</p>
+
+    <div class="summary" id="summary"></div>
+    <button class="btn light" id="back">✏️ Məlumatlara düzəliş et</button>
+
+    <a class="btn gold" id="native">📱 Telefonun mail tətbiqi</a>
+    <a class="btn" data-app="gmail">Gmail</a>
+    <a class="btn" data-app="outlook">Outlook</a>
+    <a class="btn" data-app="yahoo">Yahoo Mail</a>
+    <a class="btn" data-app="mailru">Mail.ru</a>
+    <a class="btn" data-app="yandex">Yandex Mail</a>
+
+    <div class="note">Mail açıldıqdan sonra <b>“Müraciətin mətni”</b> sətrindən sonra müraciətinizi yazın və göndərin.
+      Yuxarıdakı məlumatları dəyişməyin.</div>
+  </section>
+</main>
+
+<script>
+/* ================== AYARLAR ================== */
+const EMAIL = "huquqlarimi.qoru@customs.gov.az";
+const SUBJECT_PREFIX = "Müraciət";
+/* ============================================ */
+
+const $ = id => document.getElementById(id);
+$("toAddr").textContent = EMAIL;
+
+/* ---------- Yoxlama ---------- */
+const NAME_RE = /^[A-Za-zƏəÖöÜüĞğİıIiŞşÇçА-Яа-яЁё' -]{2,40}$/;
+const OPERATORS = ["10","12","50","51","55","60","70","77","99"];
+
+function titleCase(s) {
+  return s.trim().replace(/\s+/g, " ").split(" ").map(w =>
+    w ? w.charAt(0).toLocaleUpperCase("az") + w.slice(1).toLocaleLowerCase("az") : w).join(" ");
+}
+
+function setErr(id, msg) {
+  $(id + "_err").textContent = msg || "";
+  $(id).classList.toggle("bad", !!msg);
+  return !msg;
+}
+
+function checkName(id, label) {
+  const v = $(id).value.trim();
+  if (!v) return setErr(id, label + " daxil edilməyib");
+  if (!NAME_RE.test(v)) return setErr(id, label + " yalnız hərflərdən ibarət olmalıdır");
+  return setErr(id, "");
+}
+
+["ad", "soyad", "ata", "tel"].forEach(id =>          // yazmağa başlayanda xəta yazısı silinir
+  $(id).addEventListener("input", () => setErr(id, "")));
+
+function phoneDigits() { return $("tel").value.replace(/\D/g, ""); }
+
+function checkPhone() {
+  let d = phoneDigits();
+  if (d.startsWith("994")) d = d.slice(3);
+  if (d.startsWith("0")) d = d.slice(1);
+  if (!d) return setErr("tel", "Əlaqə nömrəsi daxil edilməyib");
+  if (d.length !== 9 || !OPERATORS.includes(d.slice(0, 2)))
+    return setErr("tel", "Nömrə düzgün deyil. Nümunə: 50 123 45 67");
+  return setErr("tel", "");
+}
+
+function formatPhone(d) {        // 501234567 -> 50 123 45 67
+  return d.replace(/^(\d{2})(\d{0,3})(\d{0,2})(\d{0,2}).*/, (m, a, b, c, e) =>
+    [a, b, c, e].filter(Boolean).join(" "));
+}
+
+$("tel").addEventListener("input", () => {
+  let d = phoneDigits();
+  if (d.startsWith("994")) d = d.slice(3);
+  if (d.startsWith("0")) d = d.slice(1);
+  $("tel").value = formatPhone(d.slice(0, 9));
+});
+
+/* ---------- Məktubun mövzusu və mətni ---------- */
+let person = null;
+
+function buildMail() {
+  const subject = `${SUBJECT_PREFIX} — ${person.soyad} ${person.ad} ${person.ata}`;
+  const body = [
+    "=== Müraciət edənin məlumatları ===",
+    `Ad: ${person.ad}`,
+    `Soyad: ${person.soyad}`,
+    `Ata adı: ${person.ata}`,
+    `Əlaqə nömrəsi: ${person.tel}`,
+    "==================================",
+    "",
+    "Müraciətin mətni:",
+    "",
+    ""
+  ].join("\r\n");
+  return { s: encodeURIComponent(subject), b: encodeURIComponent(body) };
+}
+
+/* ---------- 1-ci addım → 2-ci addım ---------- */
+$("confirm").addEventListener("click", () => {
+  const ok = [checkName("ad", "Ad"), checkName("soyad", "Soyad"),
+              checkName("ata", "Ata adı"), checkPhone()].every(Boolean);
+  if (!ok) { document.querySelector(".bad")?.focus(); return; }
+
+  let d = phoneDigits(); if (d.startsWith("994")) d = d.slice(3); if (d.startsWith("0")) d = d.slice(1);
+  person = { ad: titleCase($("ad").value), soyad: titleCase($("soyad").value),
+             ata: titleCase($("ata").value), tel: "+994 " + formatPhone(d) };
+
+  $("summary").innerHTML = "";
+  [["Ad", person.ad], ["Soyad", person.soyad], ["Ata adı", person.ata], ["Əlaqə nömrəsi", person.tel]]
+    .forEach(([k, v]) => {
+      const row = document.createElement("div");
+      const a = document.createElement("span"); a.textContent = k;
+      const b = document.createElement("span"); b.textContent = v;
+      row.append(a, b); $("summary").append(row);
+    });
+
+  const { s, b } = buildMail();
+  $("native").href = `mailto:${EMAIL}?subject=${s}&body=${b}`;
+  document.querySelectorAll("[data-app]").forEach(btn => btn.href = appLinks(btn.dataset.app).web);
+
+  $("step1").classList.add("hidden"); $("step2").classList.remove("hidden");
+  $("st2").classList.add("on"); window.scrollTo(0, 0);
+});
+
+$("back").addEventListener("click", () => {
+  $("step2").classList.add("hidden"); $("step1").classList.remove("hidden");
+  $("st2").classList.remove("on"); window.scrollTo(0, 0);
+});
+
+/* ---------- Mail tətbiqləri ---------- */
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(ua);
+
+function appLinks(name) {
+  const e = encodeURIComponent(EMAIL), { s, b } = buildMail();
+  return {
+    gmail:   { web: `https://mail.google.com/mail/?view=cm&fs=1&to=${e}&su=${s}&body=${b}`,
+               ios: `googlegmail:///co?to=${e}&subject=${s}&body=${b}`, android: "com.google.android.gm" },
+    outlook: { web: `https://outlook.live.com/mail/0/deeplink/compose?to=${e}&subject=${s}&body=${b}`,
+               ios: `ms-outlook://compose?to=${e}&subject=${s}&body=${b}`, android: "com.microsoft.office.outlook" },
+    yahoo:   { web: `https://compose.mail.yahoo.com/?to=${e}&subject=${s}&body=${b}`,
+               ios: `ymail://mail/compose?to=${e}&subject=${s}&body=${b}`, android: "com.yahoo.mobile.client.android.mail" },
+    mailru:  { web: `https://e.mail.ru/compose/?to=${e}&subject=${s}&body=${b}`,
+               ios: null, android: "ru.mail.mailapp" },
+    yandex:  { web: `https://mail.yandex.ru/compose?to=${e}&subject=${s}&body=${b}`,
+               ios: null, android: "ru.yandex.mail" }
+  }[name];
+}
+
+function tryApp(appUrl, fallback) {      // tətbiq açılmasa, veb versiyaya keçir
+  let left = false;
+  const onHide = () => { if (document.hidden) left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && !document.hidden) location.href = fallback;
+  }, 1600);
+  location.href = appUrl;
+}
+
+document.querySelectorAll("[data-app]").forEach(btn => {
+  btn.addEventListener("click", ev => {
+    ev.preventDefault();
+    const a = appLinks(btn.dataset.app), { s, b } = buildMail();
+    if (isIOS) return a.ios ? tryApp(a.ios, a.web) : (location.href = a.web);
+    if (isAndroid) {
+      const mailto = `mailto:${EMAIL}?subject=${s}&body=${b}`;
+      location.href = `intent:${mailto}#Intent;action=android.intent.action.VIEW;package=${a.android};` +
+                      `S.browser_fallback_url=${encodeURIComponent(a.web)};end`;
+      return;
+    }
+    window.open(a.web, "_blank");
+  });
+});
+</script>
+</body>
+</html>
