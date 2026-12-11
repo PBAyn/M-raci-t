@@ -20,8 +20,12 @@
   .hint { margin:0 0 16px; font-size:14px; color:#5b6776; }
   label { display:block; font-size:14px; font-weight:600; margin:14px 0 6px; }
   input { width:100%; padding:14px; font-size:17px; border:1.5px solid var(--line); border-radius:10px; background:#fff; }
-  input:focus { outline:none; border-color:var(--navy); }
-  input.bad { border-color:var(--err); }
+  select { width:100%; padding:14px 40px 14px 14px; font-size:17px; border:1.5px solid var(--line); border-radius:10px;
+           background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%230B2545' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;
+           -webkit-appearance:none; appearance:none; color:#1d2733; }
+  select:invalid { color:#8a94a3; }
+  input:focus, select:focus { outline:none; border-color:var(--navy); }
+  input.bad, select.bad { border-color:var(--err); }
   .err { color:var(--err); font-size:13px; margin-top:5px; min-height:16px; }
   .phone { display:flex; align-items:stretch; }
   .phone span { display:flex; align-items:center; padding:0 12px; font-size:17px; background:#EEF1F5;
@@ -52,6 +56,31 @@
   <section id="step1" class="card">
     <h2>Məlumatlarınızı daxil edin</h2>
     <p class="hint">Bütün xanalar mütləqdir.</p>
+
+    <label for="org">Hansı gömrük orqanı ilə bağlı müraciət edirsiniz?</label>
+    <select id="org" required>
+      <option value="" disabled selected>Gömrük orqanını seçin</option>
+      <option>Dövlət Gömrük Komitəsinin Aparatı</option>
+      <option>Bakı Baş Gömrük İdarəsi</option>
+      <option>Hava Nəqliyyatında Baş Gömrük İdarəsi</option>
+      <option>Aksizli Mallar üzrə Baş Gömrük İdarəsi</option>
+      <option>Naxçıvan Baş Gömrük İdarəsi</option>
+      <option>Dəniz Nəqliyyatı və Enerji Resurslarında Baş Gömrük İdarəsi</option>
+      <option>Azad Və Xüsusi İqtisadi Zonalar Üzrə Gömrük İdarəsi</option>
+      <option>Sumqayıt Gömrük İdarəsi</option>
+      <option>Xaçmaz Gömrük İdarəsi</option>
+      <option>Astara Gömrük İdarəsi</option>
+      <option>Biləsuvar Gömrük İdarəsi</option>
+      <option>Balakən Gömrük İdarəsi</option>
+      <option>Tovuz Gömrük İdarəsi</option>
+      <option>Gəncə Gömrük İdarəsi</option>
+      <option>Şərqi Zəngəzur Gömrük İdarəsi</option>
+      <option>"Poçt Və Ekspres Daşımalar" Gömrük Postu</option>
+      <option>"Şirvan" Gömrük Postu</option>
+      <option>"Kürdəmir" Gömrük Postu</option>
+      <option>Mərkəzi Gömrük Ekspertizası İdarəsi</option>
+    </select>
+    <div class="err" id="org_err"></div>
 
     <label for="ad">Ad</label>
     <input id="ad" autocomplete="given-name" autocapitalize="words">
@@ -125,6 +154,7 @@ function checkName(id, label) {
   return setErr(id, "");
 }
 
+$("org").addEventListener("change", () => setErr("org", ""));
 ["ad", "soyad", "ata", "tel"].forEach(id =>          // yazmağa başlayanda xəta yazısı silinir
   $(id).addEventListener("input", () => setErr(id, "")));
 
@@ -156,9 +186,10 @@ $("tel").addEventListener("input", () => {
 let person = null;
 
 function buildMail() {
-  const subject = `${SUBJECT_PREFIX} — ${person.soyad} ${person.ad} ${person.ata}`;
+  const subject = `${SUBJECT_PREFIX} (${person.org}) — ${person.soyad} ${person.ad} ${person.ata}`;
   const body = [
     "=== Müraciət edənin məlumatları ===",
+    `Gömrük orqanı: ${person.org}`,
     `Ad: ${person.ad}`,
     `Soyad: ${person.soyad}`,
     `Ata adı: ${person.ata}`,
@@ -174,16 +205,16 @@ function buildMail() {
 
 /* ---------- 1-ci addım → 2-ci addım ---------- */
 $("confirm").addEventListener("click", () => {
-  const ok = [checkName("ad", "Ad"), checkName("soyad", "Soyad"),
+  const ok = [setErr("org", $("org").value ? "" : "Gömrük orqanı seçilməyib"), checkName("ad", "Ad"), checkName("soyad", "Soyad"),
               checkName("ata", "Ata adı"), checkPhone()].every(Boolean);
   if (!ok) { document.querySelector(".bad")?.focus(); return; }
 
   let d = phoneDigits(); if (d.startsWith("994")) d = d.slice(3); if (d.startsWith("0")) d = d.slice(1);
-  person = { ad: titleCase($("ad").value), soyad: titleCase($("soyad").value),
+  person = { org: $("org").value, ad: titleCase($("ad").value), soyad: titleCase($("soyad").value),
              ata: titleCase($("ata").value), tel: "+994 " + formatPhone(d) };
 
   $("summary").innerHTML = "";
-  [["Ad", person.ad], ["Soyad", person.soyad], ["Ata adı", person.ata], ["Əlaqə nömrəsi", person.tel]]
+  [["Gömrük orqanı", person.org], ["Ad", person.ad], ["Soyad", person.soyad], ["Ata adı", person.ata], ["Əlaqə nömrəsi", person.tel]]
     .forEach(([k, v]) => {
       const row = document.createElement("div");
       const a = document.createElement("span"); a.textContent = k;
